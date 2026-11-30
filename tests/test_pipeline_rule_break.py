@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sentrealm_core.pipeline.break_lexicon import BreakLexicon
 from sentrealm_core.pipeline.line_count import count_line_chars
+from sentrealm_core.pipeline.punctuation import PunctuationBoundary
 from sentrealm_core.pipeline.rule_break import rule_break_lines
 
 
@@ -122,3 +123,99 @@ def test_does_not_split_disyllabic_words_with_inward_zai() -> None:
     res3 = rule_break_lines(line3, max_chars=10, min_chars=5)
     for row in res3.splitlines():
         assert "撞在" in row or ("撞" not in row and "在" not in row)
+
+
+def test_comma_candidate_beats_balanced_lexicon_cut() -> None:
+    # 逗号切分 8|14 两段均合规，应优先于更均衡的「不是/已经」词界切分 12|10
+    line = "很多人可能不理解我们不是已经有寒假和暑假了吗"
+    result = rule_break_lines(
+        line,
+        max_chars=15,
+        punctuation_boundaries=[[PunctuationBoundary(char_offset=8, penalty=0)]],
+    )
+    assert result.split("\n") == [
+        "很多人可能不理解",
+        "我们不是已经有寒假和暑假了吗",
+    ]
+
+
+def test_comma_candidate_beats_word_cut_even_when_less_balanced() -> None:
+    line = "支持推广春秋假是为了培养孩子们阳光自信的心态"
+    result = rule_break_lines(
+        line,
+        max_chars=15,
+        punctuation_boundaries=[[PunctuationBoundary(char_offset=7, penalty=0)]],
+    )
+    assert result.split("\n") == [
+        "支持推广春秋假",
+        "是为了培养孩子们阳光自信的心态",
+    ]
+
+
+def test_break_before_zai_keeps_verb_yiqi_complement_together() -> None:
+    # 「聚在一起」是动词+补语整体，break_before「在」不得把「聚」孤立到上一行
+    line = "公益托管班让孩子们聚在一起有社工老师陪着"
+    result = rule_break_lines(line, max_chars=15)
+    assert any("聚在一起" in row for row in result.splitlines())
+
+
+def test_short_comma_clause_exempt_from_min_chars() -> None:
+    # 「这几周」仅 3 字 < min_chars=5，但它是原始逗号小句，应单独成行
+    line = "这几周很多地方的中小学都放了秋假网上一下子有了两种声音"
+    result = rule_break_lines(
+        line,
+        max_chars=15,
+        min_chars=5,
+        punctuation_boundaries=[
+            [
+                PunctuationBoundary(char_offset=3, penalty=0),
+                PunctuationBoundary(char_offset=16, penalty=0),
+            ]
+        ],
+    )
+    assert result.split("\n") == [
+        "这几周",
+        "很多地方的中小学都放了秋假",
+        "网上一下子有了两种声音",
+    ]
+
+
+def test_short_comma_clause_end_to_end() -> None:
+    from sentrealm_core.models import Settings
+    from sentrealm_core.pipeline.preprocess import preprocess
+
+    text = "这几周，很多地方的中小学都放了秋假，网上一下子有了两种声音。"
+    result = preprocess(text, Settings.defaults())
+    assert result.processed == (
+        "这几周\n很多地方的中小学都放了秋假\n网上一下子有了两种声音"
+    )
+
+
+def test_every_comma_clause_breaks_even_when_merge_fits() -> None:
+    # 「一种说」(3)+「孩子放假大人上班」(8)=11≤15，DP 也不得合并：每个逗号小句单独成行
+    line = "一种说孩子放假大人上班这不明摆着添乱吗"
+    result = rule_break_lines(
+        line,
+        max_chars=15,
+        min_chars=5,
+        punctuation_boundaries=[
+            [
+                PunctuationBoundary(char_offset=3, penalty=0),
+                PunctuationBoundary(char_offset=11, penalty=0),
+            ]
+        ],
+    )
+    assert result.split("\n") == [
+        "一种说",
+        "孩子放假大人上班",
+        "这不明摆着添乱吗",
+    ]
+
+
+def test_every_comma_clause_breaks_end_to_end() -> None:
+    from sentrealm_core.models import Settings
+    from sentrealm_core.pipeline.preprocess import preprocess
+
+    text = "一种说，孩子放假大人上班，这不明摆着添乱吗？"
+    result = preprocess(text, Settings.defaults())
+    assert result.processed == "一种说\n孩子放假大人上班\n这不明摆着添乱吗"

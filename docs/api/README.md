@@ -143,7 +143,7 @@ MVP 不引入独立业务错误码枚举。
 |------|------|------|
 | `preset` | string | `landscape` \| `portrait` \| `custom` |
 | `max_chars` | integer | 单行最大字数；与 `preset` 联动见下文 |
-| `min_chars` | integer | 自动规则断句单行最短字数（≥1 且 ≤ `max_chars`）；完整自然短句与 LLM 结果不受此硬门禁；默认 `5` |
+| `min_chars` | integer | 自动规则断句单行最短字数（≥1 且 ≤ `max_chars`）；完整自然短句、原始强候选标点（逗号/分号/冒号）小句与 LLM 结果不受此硬门禁；默认 `5` |
 | `punctuation_remove` | string[] | 去除的符号总列表（为 hard_breaks + candidates + remove_only 的并集） |
 | `punctuation_keep` | string[] | 保留且不参与去除与断句分类的符号（默认 `["%", "."]`） |
 | `punctuation_hard_breaks` | string[] | 强制断句标点，形成自然句硬边界（强制断行，默认 `["。", "！", "？", "!", "?"]`） |

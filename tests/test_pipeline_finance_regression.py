@@ -27,5 +27,22 @@ def test_finance_sample_avoids_quote_and_particle_fragments() -> None:
     assert "降息" not in lines
     assert "普通人的" not in lines
     assert "资金价格" not in lines
-    assert short_lines == ["先看负债"]  # 原文中的完整短句，不是自动误切。
+    # 强候选标点（逗号/分号/冒号）小句豁免 min_chars 且必切：请注意/相反/所以/他会问 等
+    # 作者停顿单独成行；引号剥离与助词误切的碎片（降息/普通人的/资金价格）仍不得成行（见上）。
+    assert short_lines == [
+        "请注意",
+        "现实中",
+        "这个时候",
+        "所以",
+        "例如",
+        "降息后",
+        "反过来",
+        "因此",
+        "相反",
+        "先看负债",  # 原文中的完整短句，不是自动误切。
+        "所以",
+        "降息以后",
+        "什么会涨",
+        "他会问",
+    ]
     assert result.line_count < 300

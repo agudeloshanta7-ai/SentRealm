@@ -164,10 +164,10 @@ API / mcp 的**字段结构**始终以 [openapi.yaml](../api/openapi.yaml) 与 [
 | 禁止硬切 | 无白名单切点则保留整行 |
 | 英文词界 | 禁止切断英文单词；仅在英文词间空格后切分 |
 | 受保护词 | `protected_words.txt` 内的词禁止从中切断 |
-| 避免过短成行 | 自动规则切分各段至少 `min_chars` 字；完整自然短句例外；低于建议长度时尝试相邻回并 |
+| 避免过短成行 | 自动规则切分各段至少 `min_chars` 字；完整自然短句与原始强候选标点（逗号/分号/冒号）小句例外；低于建议长度时尝试相邻回并，但不跨越逗号小句边界 |
 | 仅处理超长行 | 未超 `max_chars` 的行不改动 |
 
-**选点策略**：在整个自然句上使用动态规划，综合边界等级、行长均衡、短行、局部超长和高风险切点惩罚；允许保留最小范围的局部超长段继续进入 LLM/标记，避免部分贪心切分。见 [ADR-012](./adr/012-natural-boundary-segmentation.md)。
+**选点策略**：强候选标点（逗号/分号/冒号）在超长句内为必切点，每个小句单独成行；仍超长的小句内部使用动态规划，综合边界等级、行长均衡、短行、局部超长和高风险切点惩罚；允许保留最小范围的局部超长段继续进入 LLM/标记，避免部分贪心切分。见 [ADR-012](./adr/012-natural-boundary-segmentation.md)。
 
 词表数据：运行时读 SQLite `Settings.break_lexicon`（`resolve_break_lexicon`）；出厂默认与「恢复默认」来自 `packages/core/src/sentrealm_core/data/break_lexicon/*.txt`；加载逻辑：`pipeline/break_lexicon.py`。GUI 经 FAB「编辑规则」写入 Settings。
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -11,6 +12,8 @@ if TYPE_CHECKING:
     from sentrealm_core.models import BreakLexiconSettings, Settings
 
 _LEXICON_DIR = Path(__file__).resolve().parent.parent / "data" / "break_lexicon"
+
+_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 
 # Built-in high frequency disyllabic words that must never be split by single-character heuristics
 _BUILTIN_PROTECTED_WORDS: tuple[str, ...] = (
@@ -52,6 +55,16 @@ class BreakLexicon:
                     break
                 ranges.append((index, index + len(word) - 1))
                 start = index + 1
+        # 动词 +「在一起」补语视为整体：禁止把前一个动词孤立到上一行
+        # （如「聚/在一起」「待/在一起」），也禁止从「在一起」内部切开。
+        start = 0
+        while True:
+            index = line.find("在一起", start)
+            if index == -1:
+                break
+            if index > 0 and _CJK_RE.match(line[index - 1]):
+                ranges.append((index - 1, index + 2))
+            start = index + 1
         return _merge_ranges(ranges)
 
     def splits_inside_protected(self, line: str, position: int) -> bool:
