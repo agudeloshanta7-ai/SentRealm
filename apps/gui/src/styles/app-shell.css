@@ -1710,7 +1710,8 @@ button.shell-pill-chip:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shell-right-live {
@@ -1718,6 +1719,8 @@ button.shell-pill-chip:hover {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--shell-ok-fg);
   padding: 2px 7px;
   border-radius: var(--shell-r-md);
@@ -1730,6 +1733,8 @@ button.shell-pill-chip:hover {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--shell-warn-fg);
   padding: 2px 7px;
   border-radius: var(--shell-r-md);
